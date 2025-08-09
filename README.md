@@ -1,124 +1,283 @@
-# LRU Cache Demo
+# LRU Cache Demo with Floor Database
 
-A minimal Flutter application demonstrating LRU (Least Recently Used) caching with configurable expiry, built using the same packages as the CRED Flutter app.
+A Flutter demonstration application showcasing **Least Recently Used (LRU)** caching implementation using Floor database and SQLite. This project provides a example of persistent caching with configurable expiration.
 
-## Features
+## 🎯 Project Overview
 
-- **LRU Cache Implementation**: Automatically removes least recently used items when cache size limit is exceeded
-- **Configurable Expiry**: Set custom expiry times for cache items (10s, 30s, 1min, or no expiry)
-- **UserData Storage**: Caches user objects with name and lastname fields
-- **Real-time UI**: Interactive interface showing cache status, items, and operations
-- **Expiry on Access**: Items are automatically removed when accessed after expiry
+This demo application demonstrates the implementation of an LRU cache system with the following key features:
 
-## Architecture
+- **LRU (Least Recently Used)** eviction policy
+- **Configurable cache size limits**
+- **Time-based expiration** with lazy cleanup
+- **Persistent storage** using Floor/SQLite
+- **Clean Architecture** with BLoC pattern
+- **Dependency Injection** using Get_it and Injectable
 
-This demo follows the same architectural patterns as the reference CRED app:
+## 📁 Project Structure
 
-- **BLoC Pattern**: State management using `flutter_bloc`
-- **Repository Pattern**: Data layer abstraction
-- **Floor Database**: Local SQLite database with ORM for caching
-- **Dependency Injection**: Using `injectable` and `get_it`
-- **Clean Architecture**: Separation of concerns
+```
+lib/
+├── core/
+│   └── di/                          # Dependency Injection Configuration
+│       ├── injection.dart           # GetIt configuration setup
+│       ├── injection.config.dart    # Generated DI configuration
+│       └── modules.dart            # Injectable modules for database and config
+├── data/
+│   ├── cache_config.dart           # Cache configuration class (max size, etc.)
+│   ├── database/
+│   │   ├── app_database.dart       # Floor database configuration
+│   │   ├── app_database.g.dart     # Generated Floor database code
+│   │   └── cache_dao.dart          # Data Access Object with SQL queries
+│   ├── models/
+│   │   ├── cache_item.dart         # Cache entity with Floor annotations
+│   │   ├── cache_item.g.dart       # Generated JSON serialization
+│   │   ├── user_data.dart          # Sample data model for demo
+│   │   └── user_data.g.dart        # Generated JSON serialization
+│   └── repositories/
+│       └── cache_repository.dart   # Repository implementation with LRU logic
+├── presentation/
+│   ├── bloc/
+│   │   ├── cache_bloc.dart         # BLoC for cache operations
+│   │   ├── cache_event.dart        # Cache events (Add, Get, Remove, etc.)
+│   │   └── cache_state.dart        # Cache states (Loading, Loaded, Error)
+│   └── cache_demo_page.dart        # Main UI with cache interaction controls
+└── main.dart                       # App entry point with DI initialization
 
-## Cache Configuration
-
-```dart
-CacheConfig(
-  maxSize: 10,                          // Maximum number of items
-)
+pubspec.yaml                       # Dependencies and project metadata
 ```
 
-## How Caching Works
+## 🔍 Core Components Deep Dive
 
-In a real application, this would work as follows:
+### 1. Cache Repository (`lib/data/repositories/cache_repository.dart`)
 
-1. **App requests data** → Check local cache first
-2. **Cache hit (not expired)** → Return cached data immediately
-3. **Cache miss or expired** → Fetch from backend database
-4. **Store in cache** → Save response for future use
-5. **LRU eviction** → Remove old items when cache is full
+The heart of the caching system implementing the LRU algorithm:
 
-This demo simulates the caching layer without the backend - you can add items directly to see how the cache management works.
+**Key Features:**
+- **LRU Eviction**: Automatically removes least recently used items when cache exceeds `maxSize`
+- **Lazy Expiration**: Expired items are cleaned up when accessed, not proactively
+- **Access Tracking**: Updates `lastAccessed` timestamp and `accessCount` on every retrieval
+- **Atomic Operations**: Ensures data consistency during cache operations
 
-## How It Works
+**Core Methods:**
+- `get(String key)`: Retrieves data and updates access statistics
+- `put(String key, UserData data, {Duration? expiry})`: Stores data with optional expiration
+- `_enforceLRULimit()`: Private method handling LRU eviction logic
+- `remove(String key)`: Manual removal of cache entries
+- `clear()`: Empties the entire cache
 
-1. **Add Items**: Enter a key, name, lastname, and optional expiry time
-2. **Retrieve Items**: Get items by key - expired items are automatically removed
-3. **LRU Management**: When cache exceeds max size, least recently used items are removed
-4. **Access Tracking**: Each access updates the item's access count and timestamp
+### 2. Cache Data Access Object (`lib/data/database/cache_dao.dart`)
 
-## Database Schema
+Floor-based DAO providing SQL operations:
 
+**Key Queries:**
+- **LRU Selection**: `getLeastRecentlyUsedItems(int count)` - Orders by `last_accessed ASC`
+- **Access Tracking**: Updates access count and timestamp on retrieval
+- **Expiry Handling**: Queries for expired items based on current timestamp
+- **Efficient Counting**: Direct SQL count queries for size management
+
+### 3. Cache Item Model (`lib/data/models/cache_item.dart`)
+
+The core entity representing cached data:
+
+**Fields:**
+- `key`: Primary key for cache lookups
+- `dataJson`: Serialized data storage (supports complex objects)
+- `createdAt`: Creation timestamp
+- `expiresAt`: Optional expiration timestamp
+- `accessCount`: Number of times accessed (for analytics)
+- `lastAccessed`: Last access timestamp (crucial for LRU)
+
+**Features:**
+- **Floor Entity**: Annotated for database mapping
+- **JSON Serialization**: Automatic JSON conversion
+- **Expiry Check**: Built-in `isExpired` property
+- **Immutable Pattern**: `copyWith` method for updates
+
+### 4. BLoC State Management (`lib/presentation/bloc/`)
+
+**Cache Events:**
+- `LoadCacheItems`: Refresh cache display
+- `AddCacheItem`: Add new item with optional expiry
+- `GetCacheItem`: Retrieve and display specific item
+- `RemoveCacheItem`: Delete specific cache entry
+- `ClearCache`: Empty entire cache
+
+**Cache States:**
+- `CacheInitial`: App startup state
+- `CacheLoading`: Operation in progress
+- `CacheLoaded`: Success state with current cache data
+- `CacheError`: Error state with error message
+
+### 5. User Interface (`lib/presentation/cache_demo_page.dart`)
+
+Interactive demo interface with three main sections:
+
+**Add Section:**
+- Key input field
+- User data fields (name, lastname)
+- Expiry dropdown (10s, 30s, 1m, or no expiry)
+- Add button with validation
+
+**Get Section:**
+- Key input for retrieval
+- Get button
+- Refresh and Clear All buttons
+
+**Status Section:**
+- Current cache size display
+- Operation feedback messages
+- Last retrieved item display
+- Loading and error states
+
+## 📊 Database Schema
+
+### Cache Items Table
 ```sql
 CREATE TABLE cache_items (
-  key TEXT PRIMARY KEY,
-  data_json TEXT,       -- UserData serialized as JSON
-  created_at INTEGER,
-  expires_at INTEGER,   -- Optional expiry timestamp
-  access_count INTEGER,
-  last_accessed INTEGER
+    key TEXT PRIMARY KEY,
+    data_json TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER,
+    access_count INTEGER NOT NULL DEFAULT 0,
+    last_accessed INTEGER NOT NULL
 );
 ```
 
-## Key Components
+**Indexes (automatically created by Floor):**
+- Primary key index on `key`
+- Implicit index on `last_accessed` (used for LRU queries)
 
-- `CacheItem`: Database model with Floor annotations
-- `UserData`: Simple data class for cached objects
-- `CacheRepository`: Handles all cache operations
-- `CacheBloc`: Business logic and state management
-- `CacheDemoPage`: Interactive UI for testing cache functionality
+## 🔧 Dependencies & Technology Stack
 
-## Setup and Running
+### Core Dependencies
+```yaml
+# State Management & Architecture
+bloc: ^9.0.0              # Business Logic Component
+flutter_bloc: ^9.1.1      # Flutter integration for BLoC
+equatable: ^2.0.7         # Value equality for objects
 
-### 1. Install Dependencies
+# Database & Caching
+floor: ^1.4.2             # Type-safe SQLite abstraction
+sqflite: ^2.3.3           # SQLite plugin for Flutter
+
+# Dependency Injection
+injectable: ^2.5.0         # Code generation for DI
+get_it: ^8.0.3            # Service locator
+
+# JSON & Data
+json_annotation: ^4.9.0    # JSON serialization annotations
+uuid: ^4.5.1              # Unique identifier generation
+collection: ^1.19.0       # Additional collection utilities
+rxdart: ^0.27.7           # Reactive extensions
+```
+
+### Development Dependencies
+```yaml
+# Code Generation
+build_runner: ^2.4.13           # Build system
+injectable_generator: ^2.4.1    # DI code generation
+json_serializable: ^6.8.0       # JSON code generation
+floor_generator: ^1.5.0         # Database code generation
+
+# Testing
+flutter_test: sdk: flutter      # Testing framework
+sqflite_common_ffi: ^2.3.3     # FFI for testing
+```
+
+## 🏭 Alternative Caching Solutions in Flutter
+
+### 1. **Hive** 
+```yaml
+hive: ^2.2.3
+```
+- **Pros**: Fast, lightweight, no SQL knowledge required
+- **Cons**: Limited querying capabilities, less mature ecosystem
+- **Best For**: Simple key-value storage, offline-first apps
+
+### 2. **Shared Preferences**
+```yaml
+shared_preferences: ^2.2.3
+```
+- **Pros**: Native platform integration, simple API
+- **Cons**: Limited data types, no complex queries, small data only
+- **Best For**: User settings, simple configuration
+
+### 3. **Drift (formerly Moor)**
+```yaml
+drift: ^2.20.0
+```
+- **Pros**: More features than Floor, better SQL support
+- **Cons**: Steeper learning curve, larger bundle size
+- **Best For**: Complex database requirements, advanced SQL features
+
+### 4. **ObjectBox**
+```yaml
+objectbox: ^4.0.2
+```
+- **Pros**: Extremely fast, native performance
+- **Cons**: Commercial licensing for some uses, limited querying vs SQL
+- **Best For**: High-performance apps, real-time applications
+
+
+## 🚀 Getting Started
+
+### Prerequisites
+- Flutter SDK 3.10.0+
+- Dart SDK 3.0.0+
+
+### Installation & Setup
+
+1. **Clone and Setup**
 ```bash
+git clone <repository-url>
+cd caching_demo
 flutter pub get
 ```
 
-### 2. Generate Code
-Run this whenever you modify models, DAOs, or injectable classes:
+2. **Generate Code**
 ```bash
-dart run build_runner build --delete-conflicting-outputs
+flutter packages pub run build_runner build
 ```
 
-### 3. Run the App
+3. **Run Tests**
+```bash
+flutter test
+```
+
+4. **Run Application**
 ```bash
 flutter run
 ```
 
-## When to Generate Code
+### Usage Examples
 
-You need to run `dart run build_runner build` when:
-- Adding new `@Entity` models (Floor database tables)
-- Modifying `@Dao` classes (database access objects)
-- Adding `@Injectable` or `@Singleton` classes
-- Creating new `@JsonSerializable` models
-- Adding new `@Freezed` classes
-
-## Real-World Usage
-
-In a production app, this caching layer would sit between your UI and backend API:
-
+**Adding Cache Items:**
 ```dart
-// Repository pattern with cache
-class UserRepository {
-  final CacheRepository _cache;
-  final ApiService _api;
+// Add item with 30-second expiry
+await cacheRepository.put('user_123', userData, expiry: Duration(seconds: 30));
 
-  Future<UserData> getUser(String id) async {
-    // Try cache first
-    final cached = await _cache.get(id);
-    if (cached != null) return cached;
+// Add item without expiry
+await cacheRepository.put('permanent_data', userData);
+```
 
-    // Fetch from backend
-    final user = await _api.getUser(id);
-    
-    // Store in cache
-    await _cache.put(id, user, expiry: Duration(hours: 1));
-    
-    return user;
-  }
+**Retrieving Cache Items:**
+```dart
+// Get item (returns null if expired or not found)
+final userData = await cacheRepository.get('user_123');
+if (userData != null) {
+  print('Found: ${userData.name}');
 }
 ```
 
-This demo shows exactly how the caching layer would behave, with LRU eviction and expiry handling working transparently.
+**Cache Management:**
+```dart
+// Check cache size
+final size = await cacheRepository.getSize();
+
+// Clear entire cache
+await cacheRepository.clear();
+
+// Remove specific item
+await cacheRepository.remove('user_123');
+```
+

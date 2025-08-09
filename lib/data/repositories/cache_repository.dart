@@ -23,14 +23,13 @@ class CacheRepository {
       return null;
     }
 
-    await _database.cacheDao.deleteCacheItem(key);
-    
-    final updatedItem = item.copyWith(
-      accessCount: item.accessCount + 1,
-      lastAccessed: DateTime.now().millisecondsSinceEpoch,
+    await _database.cacheDao.updateCacheItem(
+      item.copyWith(
+        accessCount: item.accessCount + 1,
+        lastAccessed: DateTime.now().millisecondsSinceEpoch,
+      ),
     );
     
-    await _database.cacheDao.insertCacheItem(updatedItem);
     return UserData.fromJson(item.data);
   }
 

@@ -60,8 +60,6 @@ class _CacheDemoPageState extends State<CacheDemoPage> {
                     _buildGetSection(context),
                     const SizedBox(height: 20),
                     _buildStatusSection(state),
-                    // const SizedBox(height: 20),
-                    // _buildCacheItemsList(state),
                   ],
                 ),
               ),
@@ -242,59 +240,6 @@ class _CacheDemoPageState extends State<CacheDemoPage> {
             ] else if (state is CacheError) ...[
               Text('Error: ${state.message}', style: const TextStyle(color: Colors.red)),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCacheItemsList(CacheState state) {
-    if (state is! CacheLoaded) return const SizedBox.shrink();
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Cache Items (LRU Order)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            if (state.items.isEmpty)
-              const Text('No items in cache')
-            else
-              ...state.items.map((item) {
-                final userData = UserData.fromJson(item.data);
-                final isExpired = item.isExpired;
-                
-                return Card(
-                  color: isExpired ? Colors.red.shade100 : null,
-                  child: ListTile(
-                    title: Text(item.key),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('${userData.name} ${userData.lastname}'),
-                        Text('Accessed ${item.accessCount} times'),
-                        Text(() {
-                          final expiryDate = DateTime.fromMillisecondsSinceEpoch(item.expiresAt!);
-                          if (expiryDate.year >= 9999) {
-                            return 'Expires: Never (No Expiry)';
-                          }
-                          return 'Expires: $expiryDate';
-                        }()),
-                        if (isExpired)
-                          const Text('EXPIRED', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete),
-                      onPressed: () {
-                        _cacheBloc.add(RemoveCacheItem(item.key));
-                      },
-                    ),
-                  ),
-                );
-              }),
           ],
         ),
       ),

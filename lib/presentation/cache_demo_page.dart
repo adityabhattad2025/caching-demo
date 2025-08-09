@@ -45,23 +45,25 @@ class _CacheDemoPageState extends State<CacheDemoPage> {
         title: const Text('LRU Cache Demo'),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
       ),
-      body: BlocProvider(
-        create: (context) => _cacheBloc,
+      body: BlocProvider.value(
+        value: _cacheBloc,
         child: BlocBuilder<CacheBloc, CacheState>(
           builder: (context, state) {
             return Padding(
               padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildAddSection(context),
-                  const SizedBox(height: 20),
-                  _buildGetSection(context),
-                  const SizedBox(height: 20),
-                  _buildStatusSection(state),
-                  const SizedBox(height: 20),
-                  _buildCacheItemsList(state),
-                ],
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildAddSection(context),
+                    const SizedBox(height: 20),
+                    _buildGetSection(context),
+                    const SizedBox(height: 20),
+                    _buildStatusSection(state),
+                    // const SizedBox(height: 20),
+                    // _buildCacheItemsList(state),
+                  ],
+                ),
               ),
             );
           },
@@ -106,20 +108,20 @@ class _CacheDemoPageState extends State<CacheDemoPage> {
             DropdownButton<Duration?>(
               value: _selectedExpiry,
               hint: const Text('Select Expiry'),
-              items: [
-                const DropdownMenuItem<Duration?>(
+              items: const [
+                 DropdownMenuItem<Duration?>(
                   value: null,
                   child: Text('No Expiry'),
                 ),
-                const DropdownMenuItem<Duration?>(
+                 DropdownMenuItem<Duration?>(
                   value: Duration(seconds: 10),
                   child: Text('10 seconds'),
                 ),
-                const DropdownMenuItem<Duration?>(
+                DropdownMenuItem<Duration?>(
                   value: Duration(seconds: 30),
                   child: Text('30 seconds'),
                 ),
-                const DropdownMenuItem<Duration?>(
+                DropdownMenuItem<Duration?>(
                   value: Duration(minutes: 1),
                   child: Text('1 minute'),
                 ),
@@ -141,7 +143,7 @@ class _CacheDemoPageState extends State<CacheDemoPage> {
                     lastname: _lastnameController.text,
                   );
                   
-                  context.read<CacheBloc>().add(AddCacheItem(
+                  _cacheBloc.add(AddCacheItem(
                     key: _keyController.text,
                     userData: userData,
                     expiry: _selectedExpiry,
@@ -187,7 +189,8 @@ class _CacheDemoPageState extends State<CacheDemoPage> {
                 ElevatedButton(
                   onPressed: () {
                     if (_getKeyController.text.isNotEmpty) {
-                      context.read<CacheBloc>().add(GetCacheItem(_getKeyController.text));
+                      _cacheBloc.add(GetCacheItem(_getKeyController.text));
+                      _getKeyController.clear();
                     }
                   },
                   child: const Text('Get'),
@@ -198,12 +201,12 @@ class _CacheDemoPageState extends State<CacheDemoPage> {
             Row(
               children: [
                 ElevatedButton(
-                  onPressed: () => context.read<CacheBloc>().add(LoadCacheItems()),
+                  onPressed: () => _cacheBloc.add(LoadCacheItems()),
                   child: const Text('Refresh'),
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton(
-                  onPressed: () => context.read<CacheBloc>().add(ClearCache()),
+                  onPressed: () => _cacheBloc.add(ClearCache()),
                   child: const Text('Clear All'),
                 ),
               ],
@@ -248,54 +251,51 @@ class _CacheDemoPageState extends State<CacheDemoPage> {
   Widget _buildCacheItemsList(CacheState state) {
     if (state is! CacheLoaded) return const SizedBox.shrink();
 
-    return Expanded(
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Cache Items (LRU Order)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              if (state.items.isEmpty)
-                const Text('No items in cache')
-              else
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: state.items.length,
-                    itemBuilder: (context, index) {
-                      final item = state.items[index];
-                      final userData = UserData.fromJson(item.data);
-                      final isExpired = item.isExpired;
-                      
-                      return Card(
-                        color: isExpired ? Colors.red.shade100 : null,
-                        child: ListTile(
-                          title: Text(item.key),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('${userData.name} ${userData.lastname}'),
-                              Text('Accessed ${item.accessCount} times'),
-                              if (item.expiresAt != null)
-                                Text('Expires: ${DateTime.fromMillisecondsSinceEpoch(item.expiresAt!)}'),
-                              if (isExpired)
-                                const Text('EXPIRED', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-                            ],
-                          ),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.delete),
-                            onPressed: () {
-                              context.read<CacheBloc>().add(RemoveCacheItem(item.key));
-                            },
-                          ),
-                        ),
-                      );
-                    },
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Cache Items (LRU Order)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            if (state.items.isEmpty)
+              const Text('No items in cache')
+            else
+              ...state.items.map((item) {
+                final userData = UserData.fromJson(item.data);
+                final isExpired = item.isExpired;
+                
+                return Card(
+                  color: isExpired ? Colors.red.shade100 : null,
+                  child: ListTile(
+                    title: Text(item.key),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${userData.name} ${userData.lastname}'),
+                        Text('Accessed ${item.accessCount} times'),
+                        Text(() {
+                          final expiryDate = DateTime.fromMillisecondsSinceEpoch(item.expiresAt!);
+                          if (expiryDate.year >= 9999) {
+                            return 'Expires: Never (No Expiry)';
+                          }
+                          return 'Expires: $expiryDate';
+                        }()),
+                        if (isExpired)
+                          const Text('EXPIRED', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete),
+                      onPressed: () {
+                        _cacheBloc.add(RemoveCacheItem(item.key));
+                      },
+                    ),
                   ),
-                ),
-            ],
-          ),
+                );
+              }),
+          ],
         ),
       ),
     );

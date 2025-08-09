@@ -25,7 +25,6 @@ This demo follows the same architectural patterns as the reference CRED app:
 ```dart
 CacheConfig(
   maxSize: 10,                          // Maximum number of items
-  defaultExpiry: Duration(minutes: 5),  // Default expiry time
 )
 ```
 

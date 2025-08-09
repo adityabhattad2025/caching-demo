@@ -4,7 +4,7 @@ import '../models/cache_item.dart';
 
 @dao
 abstract class CacheDao {
-  @Query('SELECT * FROM cache_items WHERE key = :key LIMIT 1')
+  @Query('SELECT * FROM cache_items WHERE `key` = :key LIMIT 1')
   Future<CacheItem?> getCacheItem(String key);
 
   @Query('SELECT * FROM cache_items ORDER BY last_accessed DESC')
@@ -19,13 +19,13 @@ abstract class CacheDao {
   @Update()
   Future<void> updateCacheItem(CacheItem item);
 
-  @Query('DELETE FROM cache_items WHERE key = :key')
+  @Query('DELETE FROM cache_items WHERE `key` = :key')
   Future<void> deleteCacheItem(String key);
 
   @Query('DELETE FROM cache_items WHERE expires_at IS NOT NULL AND expires_at < :currentTime')
   Future<void> deleteExpiredItems(int currentTime);
 
-  @Query('DELETE FROM cache_items WHERE key NOT IN (SELECT key FROM cache_items ORDER BY last_accessed DESC LIMIT :limit)')
+  @Query('DELETE FROM cache_items WHERE `key` NOT IN (SELECT `key` FROM cache_items ORDER BY last_accessed DESC LIMIT :limit)')
   Future<void> keepOnlyRecentItems(int limit);
 
   @Query('DELETE FROM cache_items')

@@ -10,7 +10,6 @@ abstract class RegisterModule {
 
   @injectable
   CacheConfig get cacheConfig => const CacheConfig(
-    maxSize: 10,
-    defaultExpiry: Duration(minutes: 5),
+    maxSize: 2,
   );
 }

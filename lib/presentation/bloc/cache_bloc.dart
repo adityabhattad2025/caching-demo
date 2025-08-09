@@ -115,6 +115,7 @@ class CacheBloc extends Bloc<CacheEvent, CacheState> {
           items: items,
           size: size,
           message: 'Removed "${event.key}" from cache',
+          clearLastRetrievedItem: true,
         ));
       } else {
         emit(CacheLoaded(

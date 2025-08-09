@@ -52,3 +52,6 @@ app.*.map.json
 *.db
 *.sqlite
 *.sqlite3
+
+
+android

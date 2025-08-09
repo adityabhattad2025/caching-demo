@@ -35,11 +35,12 @@ class CacheLoaded extends CacheState {
     int? size,
     UserData? lastRetrievedItem,
     String? message,
+    bool clearLastRetrievedItem = false,
   }) {
     return CacheLoaded(
       items: items ?? this.items,
       size: size ?? this.size,
-      lastRetrievedItem: lastRetrievedItem ?? this.lastRetrievedItem,
+      lastRetrievedItem: clearLastRetrievedItem ? null : (lastRetrievedItem ?? this.lastRetrievedItem),
       message: message ?? this.message,
     );
   }
